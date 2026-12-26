@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: quickbite
+      POSTGRES_USER: quickbite
+      POSTGRES_PASSWORD: quickbite   # local development only
+    ports:
+      - "5433:5432"                  # 5433 avoids clashing with a locally installed PostgreSQL
+    volumes:
+      - quickbite-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quickbite -d quickbite"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  quickbite-data:
