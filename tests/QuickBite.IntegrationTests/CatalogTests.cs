@@ -1,7 +1,8 @@
+using QuickBite.Domain.Dishes;
+using QuickBite.Application.Restaurants;
+using QuickBite.Application.Dishes;
+using QuickBite.Application.Common;
 using System.Net;
-using QuickBite.Api.Common;
-using QuickBite.Api.Dishes;
-using QuickBite.Api.Restaurants;
 
 namespace QuickBite.IntegrationTests;
 

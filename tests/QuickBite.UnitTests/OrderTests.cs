@@ -1,7 +1,7 @@
-using QuickBite.Api.Common;
-using QuickBite.Api.Dishes;
-using QuickBite.Api.Orders;
-using QuickBite.Api.Restaurants;
+using QuickBite.Domain.Restaurants;
+using QuickBite.Domain.Orders;
+using QuickBite.Domain.Dishes;
+using QuickBite.Domain.Common;
 
 namespace QuickBite.UnitTests;
 

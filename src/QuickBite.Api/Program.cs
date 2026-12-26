@@ -1,11 +1,8 @@
 using System.Text.Json.Serialization;
-using Microsoft.EntityFrameworkCore;
-using QuickBite.Api.Common;
-using QuickBite.Api.Data;
-using QuickBite.Api.Customers;
-using QuickBite.Api.Dishes;
-using QuickBite.Api.Orders;
-using QuickBite.Api.Restaurants;
+using QuickBite.Api;
+using QuickBite.Application;
+using QuickBite.Infrastructure;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,33 +13,23 @@ builder.Services
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("QuickBite")));
-
-builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddScoped<RestaurantService>();
-builder.Services.AddScoped<DishService>();
-builder.Services.AddScoped<CustomerService>();
-builder.Services.AddScoped<OrderService>();
-builder.Services.AddOptions<DeliveryFeeOptions>()
-    .BindConfiguration("DeliveryFee")
-    .ValidateDataAnnotations()
-    .ValidateOnStart();
+builder.Services.AddOpenApi();
+builder.Services.AddApplication();
+builder.Services.AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
 
 app.UseExceptionHandler();
 app.MapControllers();
 
-// A fresh clone needs no manual database steps: apply migrations, then add sample data.
-await using (var scope = app.Services.CreateAsyncScope())
+if (app.Environment.IsDevelopment())
 {
-    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    await db.Database.MigrateAsync();
-    await SeedData.SeedAsync(db, TimeProvider.System);
+    app.MapOpenApi();
+    app.MapScalarApiReference(); // interactive API docs at /scalar
 }
 
+// A fresh clone needs no manual database steps.
+await app.Services.InitialiseDatabaseAsync();
 await app.RunAsync();
 
 /// <summary>Exposed so the integration tests can start the application.</summary>

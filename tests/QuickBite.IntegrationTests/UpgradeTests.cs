@@ -1,8 +1,8 @@
+using QuickBite.Infrastructure.Data;
+using QuickBite.Domain.Orders;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using QuickBite.Api.Data;
-using QuickBite.Api.Orders;
 using Testcontainers.PostgreSql;
 
 namespace QuickBite.IntegrationTests;

@@ -26,6 +26,8 @@ To start again with an empty database: `docker compose down -v`.
 [`QuickBite.http`](QuickBite.http) exercises every user story, including the failure cases. Open it with
 the VS Code **REST Client** extension and send the requests from top to bottom.
 
+While it runs in development, interactive API docs are at <http://localhost:5080/scalar>.
+
 ## Run the tests
 
 ```bash
@@ -57,25 +59,33 @@ dotnet test
 
 ## Design
 
-One API project, organised **by feature** rather than by technical layer, so everything about one
-subject is in one folder.
+The solution is split into four layers. Dependencies point inwards only:
 
 ```
-src/QuickBite.Api/
-  Restaurants/  Dishes/  Customers/  Orders/   entity, request and response types, service, controller
-  Common/                                      paging, exceptions, global exception handler
-  Data/                                        DbContext, migrations, sample data
-tests/
-  QuickBite.UnitTests/   QuickBite.IntegrationTests/
+QuickBite.Api             controllers, global exception handler, startup
+    |
+QuickBite.Infrastructure  DbContext, migrations, sample data (PostgreSQL)
+    |
+QuickBite.Application     use cases (services), request and response types, paging
+    |
+QuickBite.Domain          entities, business rules, domain exceptions
 ```
 
-**Why this split:** the system is small, so separate projects for each layer would add ceremony without
-much benefit. Within a feature the responsibilities are still separate:
+`Api` references `Application` directly as well. `Infrastructure` is referenced by `Api` only to register it
+at startup.
 
-- **Controllers** only handle HTTP.
-- **Services** load and save data.
-- **`Order`** holds the business rules (closed restaurant, unavailable dish, pricing, status changes), so
-  they can be unit tested without a database.
+Inside each layer the code is grouped by feature (`Restaurants/`, `Dishes/`, `Customers/`, `Orders/`).
+
+**Why this split:**
+
+- **Domain** references no other project or package, so the rules (closed restaurant, unavailable dish,
+  pricing, status changes) are unit tested without a database or web server.
+- **Application** holds one service per feature. It reaches the database through the `IAppDbContext`
+  interface. It does use Entity Framework Core's `DbSet` and LINQ: a deliberate shortcut that avoids a
+  repository class for every entity.
+- **Infrastructure** is the only layer that knows about PostgreSQL. It also turns database errors (a
+  duplicate value, a simultaneous change) into a domain `ConflictException`.
+- **Api** only handles HTTP.
 
 ### Decisions worth knowing
 

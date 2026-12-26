@@ -1,15 +1,17 @@
+using QuickBite.Infrastructure.Data;
+using QuickBite.Domain.Orders;
+using QuickBite.Domain.Common;
+using QuickBite.Application.Restaurants;
+using QuickBite.Application.Orders;
+using QuickBite.Application.Dishes;
+using QuickBite.Application.Customers;
+using QuickBite.Application.Common;
 using System.Data.Common;
 using System.Net;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
-using QuickBite.Api.Common;
-using QuickBite.Api.Customers;
-using QuickBite.Api.Data;
-using QuickBite.Api.Dishes;
-using QuickBite.Api.Orders;
-using QuickBite.Api.Restaurants;
 
 namespace QuickBite.IntegrationTests;
 
@@ -224,7 +226,7 @@ public class OrderApiTests(ApiFactory factory)
         await customerDb.SaveChangesAsync();
         forManager.Advance(OrderStatus.Preparing, DateTimeOffset.UtcNow);
 
-        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => managerDb.SaveChangesAsync());
+        await Assert.ThrowsAsync<ConflictException>(() => managerDb.SaveChangesAsync());
     }
 
     [Fact] // US-11, US-13, US-14
