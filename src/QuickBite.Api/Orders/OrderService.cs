@@ -55,7 +55,9 @@ public class OrderService(
                     .ToList(),
                 o.Subtotal,
                 o.DeliveryFee,
-                o.Total))
+                o.Total,
+                o.CancellationReason,
+                o.CancelledAt))
             .SingleOrDefaultAsync(ct)
         ?? throw new NotFoundException("Order", id);
 
@@ -84,8 +86,8 @@ public class OrderService(
     public Task<OrderResponse> AdvanceAsync(Guid id, OrderStatus target, CancellationToken ct) =>
         ChangeStatusAsync(id, order => order.Advance(target, clock.GetUtcNow()), ct);
 
-    public Task<OrderResponse> CancelAsync(Guid id, CancellationToken ct) =>
-        ChangeStatusAsync(id, order => order.Cancel(clock.GetUtcNow()), ct);
+    public Task<OrderResponse> CancelAsync(Guid id, string reason, CancellationToken ct) =>
+        ChangeStatusAsync(id, order => order.Cancel(reason.Trim(), clock.GetUtcNow()), ct);
 
     private async Task<OrderResponse> ChangeStatusAsync(Guid id, Action<Order> change, CancellationToken ct)
     {

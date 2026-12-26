@@ -33,6 +33,12 @@ public class OrderLineRequest
     public int? Quantity { get; init; }
 }
 
+public class CancelOrderRequest
+{
+    [Required, MaxLength(250)]
+    public string? Reason { get; init; }
+}
+
 public class SetOrderStatusRequest
 {
     [Required, EnumDataType(typeof(OrderStatus))]
@@ -57,7 +63,9 @@ public record OrderResponse(
     IReadOnlyList<OrderItemResponse> Items,
     decimal Subtotal,
     decimal DeliveryFee,
-    decimal Total);
+    decimal Total,
+    string? CancellationReason,
+    DateTimeOffset? CancelledAt);
 
 public record OrderItemResponse(Guid DishId, string DishName, decimal UnitPrice, int Quantity, decimal LineTotal);
 

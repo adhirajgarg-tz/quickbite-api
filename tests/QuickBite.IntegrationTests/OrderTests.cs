@@ -1,6 +1,7 @@
 using System.Data.Common;
 using System.Net;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using QuickBite.Api.Common;
@@ -85,6 +86,9 @@ public class OrderApiTests(ApiFactory factory)
     private Task<HttpResponseMessage> SetStatus(Guid orderId, string status) =>
         _client.Send(HttpMethod.Put, $"/api/orders/{orderId}/status", new { status });
 
+    private Task<HttpResponseMessage> Cancel(Guid orderId, string? reason = "Changed my mind") =>
+        _client.Send(HttpMethod.Post, $"/api/orders/{orderId}/cancel", new { reason });
+
     private async Task<OrderResponse> GetAsync(Guid id) =>
         await (await _client.GetAsync($"/api/orders/{id}")).ReadAsync<OrderResponse>(HttpStatusCode.OK);
 
@@ -168,7 +172,7 @@ public class OrderApiTests(ApiFactory factory)
         var preparing = await (await SetStatus(order.Id, "Preparing")).ReadAsync<OrderResponse>(HttpStatusCode.OK);
         Assert.True(preparing.StatusChangedAt > order.StatusChangedAt);
 
-        var cancel = await _client.PostAsync($"/api/orders/{order.Id}/cancel", null);
+        var cancel = await Cancel(order.Id);
         Assert.Equal(HttpStatusCode.Conflict, cancel.StatusCode);
 
         Assert.Equal(HttpStatusCode.OK, (await SetStatus(order.Id, "OutForDelivery")).StatusCode);
@@ -181,12 +185,46 @@ public class OrderApiTests(ApiFactory factory)
     public async Task Placed_order_can_be_cancelled_once()
     {
         var order = await PlaceAsync(await ArrangeAsync());
-        var url = $"/api/orders/{order.Id}/cancel";
 
-        var cancelled = await (await _client.PostAsync(url, null)).ReadAsync<OrderResponse>(HttpStatusCode.OK);
+        var cancelled = await (await Cancel(order.Id)).ReadAsync<OrderResponse>(HttpStatusCode.OK);
 
         Assert.Equal(OrderStatus.Cancelled, cancelled.Status);
-        Assert.Equal(HttpStatusCode.Conflict, (await _client.PostAsync(url, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await Cancel(order.Id)).StatusCode);
+    }
+
+    [Fact] // US-16
+    public async Task Cancelling_needs_a_reason_which_is_shown_with_the_order()
+    {
+        var order = await PlaceAsync(await ArrangeAsync());
+
+        foreach (var bad in new[] { null, "", "   ", new string('x', 251) })
+            Assert.Equal(HttpStatusCode.BadRequest, (await Cancel(order.Id, bad)).StatusCode);
+        var noBody = await _client.PostAsync($"/api/orders/{order.Id}/cancel", null);
+        Assert.Equal(HttpStatusCode.BadRequest, noBody.StatusCode);
+        Assert.Equal(OrderStatus.Placed, (await GetAsync(order.Id)).Status);
+
+        Assert.Equal(HttpStatusCode.OK, (await Cancel(order.Id, "Ordered by mistake")).StatusCode);
+        var cancelled = await GetAsync(order.Id);
+        Assert.Equal("Ordered by mistake", cancelled.CancellationReason);
+        Assert.NotNull(cancelled.CancelledAt);
+    }
+
+    [Fact] // US-13, US-14: a cancel and a "Preparing" arriving together cannot both win
+    public async Task Conflicting_status_changes_are_detected()
+    {
+        var placed = await PlaceAsync(await ArrangeAsync());
+        using var first = factory.Services.CreateScope();
+        using var second = factory.Services.CreateScope();
+        var customerDb = first.ServiceProvider.GetRequiredService<AppDbContext>();
+        var managerDb = second.ServiceProvider.GetRequiredService<AppDbContext>();
+        var forCustomer = await customerDb.Orders.SingleAsync(o => o.Id == placed.Id);
+        var forManager = await managerDb.Orders.SingleAsync(o => o.Id == placed.Id);
+
+        forCustomer.Cancel("Too slow", DateTimeOffset.UtcNow);
+        await customerDb.SaveChangesAsync();
+        forManager.Advance(OrderStatus.Preparing, DateTimeOffset.UtcNow);
+
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => managerDb.SaveChangesAsync());
     }
 
     [Fact] // US-11, US-13, US-14
@@ -195,7 +233,7 @@ public class OrderApiTests(ApiFactory factory)
         var id = Guid.NewGuid();
         Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/orders/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await SetStatus(id, "Preparing")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await _client.PostAsync($"/api/orders/{id}/cancel", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Cancel(id)).StatusCode);
     }
 
     [Fact] // US-12

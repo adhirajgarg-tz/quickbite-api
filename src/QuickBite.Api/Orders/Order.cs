@@ -32,6 +32,8 @@ public class Order
     public decimal Total { get; private set; }
     public DateTimeOffset PlacedAt { get; private set; }
     public DateTimeOffset StatusChangedAt { get; private set; }
+    public string? CancellationReason { get; private set; }
+    public DateTimeOffset? CancelledAt { get; private set; }
     public IReadOnlyList<OrderItem> Items => _items;
 
     /// <summary>Applies the business rules and prices the order.</summary>
@@ -99,12 +101,14 @@ public class Order
         StatusChangedAt = now;
     }
 
-    public void Cancel(DateTimeOffset now)
+    public void Cancel(string reason, DateTimeOffset now)
     {
         if (Status != OrderStatus.Placed)
             throw new ConflictException($"Only a Placed order can be cancelled; this order is {Status}.");
 
         Status = OrderStatus.Cancelled;
+        CancellationReason = reason;
+        CancelledAt = now;
         StatusChangedAt = now;
     }
 }

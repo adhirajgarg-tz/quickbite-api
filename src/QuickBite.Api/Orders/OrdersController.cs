@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using QuickBite.Api.Common;
 
 namespace QuickBite.Api.Orders;
@@ -27,5 +28,17 @@ public class OrdersController(OrderService orders) : ControllerBase
         orders.AdvanceAsync(id, request.Status!.Value, ct);
 
     [HttpPost("orders/{id:guid}/cancel")]
-    public Task<OrderResponse> Cancel(Guid id, CancellationToken ct) => orders.CancelAsync(id, ct);
+    public async Task<ActionResult<OrderResponse>> Cancel(
+        Guid id,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CancelOrderRequest? request,
+        CancellationToken ct)
+    {
+        if (request is null)
+        {
+            ModelState.AddModelError(nameof(CancelOrderRequest.Reason), "A cancellation reason is required.");
+            return ValidationProblem(ModelState);
+        }
+
+        return await orders.CancelAsync(id, request.Reason!, ct);
+    }
 }

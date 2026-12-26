@@ -46,6 +46,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             order.Property(o => o.Subtotal).HasPrecision(12, 2);
             order.Property(o => o.DeliveryFee).HasPrecision(12, 2);
             order.Property(o => o.Total).HasPrecision(12, 2);
+            order.Property(o => o.CancellationReason).HasMaxLength(250);
             order.Property<uint>("Version").IsRowVersion(); // PostgreSQL xmin: detects simultaneous changes
             order.HasIndex(o => new { o.CustomerId, o.PlacedAt });
 

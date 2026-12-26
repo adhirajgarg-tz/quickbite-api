@@ -98,11 +98,11 @@ public class OrderTests
     public void Cancelled_is_final()
     {
         var order = Place(Dish(100));
-        order.Cancel(Now);
+        order.Cancel("Changed my mind", Now);
 
         Assert.Equal(OrderStatus.Cancelled, order.Status);
         Assert.Throws<ConflictException>(() => order.Advance(OrderStatus.Preparing, Now));
-        Assert.Throws<ConflictException>(() => order.Cancel(Now));
+        Assert.Throws<ConflictException>(() => order.Cancel("Changed my mind", Now));
     }
 
     [Fact] // US-14 AC2
@@ -110,6 +110,6 @@ public class OrderTests
     {
         var order = Place(Dish(100));
         order.Advance(OrderStatus.Preparing, Now);
-        Assert.Throws<ConflictException>(() => order.Cancel(Now));
+        Assert.Throws<ConflictException>(() => order.Cancel("Changed my mind", Now));
     }
 }
