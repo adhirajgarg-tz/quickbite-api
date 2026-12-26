@@ -1,0 +1,262 @@
+# QuickBite: every user story, including the failure cases.
+# Start the API, then send the requests from top to bottom (VS Code "REST Client" extension).
+# Each title ends with the status code to expect. The file creates its own data, so it can be re-run.
+@host = http://localhost:5080
+@missing = 99999999-9999-9999-9999-999999999999
+
+# ---------- Restaurants ----------
+
+### US-01 Onboard a restaurant -> 201
+# @name restaurant
+POST {{host}}/api/restaurants
+Content-Type: application/json
+
+{ "name": "Tandoor House", "city": "Jaipur" }
+
+###
+@restaurantId = {{restaurant.response.body.$.id}}
+
+### US-01 Name missing -> 400
+POST {{host}}/api/restaurants
+Content-Type: application/json
+
+{ "city": "Jaipur" }
+
+### US-02 Browse, filtered, sorted and paged -> 200
+GET {{host}}/api/restaurants?city=Jaipur&sortBy=joinedAt&sortOrder=desc&page=1&pageSize=5
+
+### US-02 Only open restaurants -> 200
+GET {{host}}/api/restaurants?openOnly=true
+
+### US-02 Unsupported sort field -> 400
+GET {{host}}/api/restaurants?sortBy=city
+
+### US-03 View a restaurant -> 200
+GET {{host}}/api/restaurants/{{restaurantId}}
+
+### US-03 Unknown restaurant -> 404
+GET {{host}}/api/restaurants/{{missing}}
+
+### US-04 Open the restaurant -> 200
+PUT {{host}}/api/restaurants/{{restaurantId}}/status
+Content-Type: application/json
+
+{ "isOpen": true }
+
+### US-04 Unknown restaurant -> 404
+PUT {{host}}/api/restaurants/{{missing}}/status
+Content-Type: application/json
+
+{ "isOpen": true }
+
+# ---------- Menu ----------
+
+### US-05 and US-15 Add a vegetarian dish -> 201
+# @name paneer
+POST {{host}}/api/restaurants/{{restaurantId}}/dishes
+Content-Type: application/json
+
+{ "name": "Paneer Tikka", "description": "Char grilled", "price": 220, "category": "Starter", "isVegetarian": true }
+
+### US-05 Add another dish -> 201
+# @name chicken
+POST {{host}}/api/restaurants/{{restaurantId}}/dishes
+Content-Type: application/json
+
+{ "name": "Chicken Curry", "price": 320, "category": "MainCourse" }
+
+###
+@paneerId = {{paneer.response.body.$.id}}
+@chickenId = {{chicken.response.body.$.id}}
+
+### US-05 Price above 10000 -> 400
+POST {{host}}/api/restaurants/{{restaurantId}}/dishes
+Content-Type: application/json
+
+{ "name": "Gold Thali", "price": 10001, "category": "MainCourse" }
+
+### US-05 Unknown restaurant -> 404
+POST {{host}}/api/restaurants/{{missing}}/dishes
+Content-Type: application/json
+
+{ "name": "Lassi", "price": 80, "category": "Beverage" }
+
+### US-06 Edit a dish -> 200
+PUT {{host}}/api/restaurants/{{restaurantId}}/dishes/{{chickenId}}
+Content-Type: application/json
+
+{ "name": "Butter Chicken", "price": 340, "category": "MainCourse" }
+
+### US-06 Invalid category -> 400
+PUT {{host}}/api/restaurants/{{restaurantId}}/dishes/{{chickenId}}
+Content-Type: application/json
+
+{ "name": "Butter Chicken", "price": 340, "category": "Soup" }
+
+### US-07 Take a dish off sale -> 200
+PUT {{host}}/api/restaurants/{{restaurantId}}/dishes/{{chickenId}}/availability
+Content-Type: application/json
+
+{ "isAvailable": false }
+
+### US-07 Unknown dish -> 404
+PUT {{host}}/api/restaurants/{{restaurantId}}/dishes/{{missing}}/availability
+Content-Type: application/json
+
+{ "isAvailable": false }
+
+### US-08 Browse the menu -> 200
+GET {{host}}/api/restaurants/{{restaurantId}}/dishes?category=Starter&maxPrice=500&availableOnly=true&sortBy=price&sortOrder=desc
+
+### US-15 Vegetarian dishes only -> 200
+GET {{host}}/api/restaurants/{{restaurantId}}/dishes?vegetarianOnly=true
+
+### US-08 Unsupported sort field -> 400
+GET {{host}}/api/restaurants/{{restaurantId}}/dishes?sortBy=category
+
+### US-08 Unknown restaurant -> 404
+GET {{host}}/api/restaurants/{{missing}}/dishes
+
+# ---------- Customers ----------
+
+### US-09 Sign up -> 201
+# @name customer
+POST {{host}}/api/customers
+Content-Type: application/json
+
+{ "fullName": "Meera Nair", "email": "meera{{$timestamp}}@example.com", "phone": "9876501234" }
+
+###
+@customerId = {{customer.response.body.$.id}}
+@email = {{customer.response.body.$.email}}
+
+### US-09 Same email in another case -> 409
+POST {{host}}/api/customers
+Content-Type: application/json
+
+{ "fullName": "Someone Else", "email": "ASHA@EXAMPLE.COM", "phone": "9876501235" }
+
+### US-09 Phone is not 10 digits -> 400
+POST {{host}}/api/customers
+Content-Type: application/json
+
+{ "fullName": "Short Phone", "email": "short{{$timestamp}}@example.com", "phone": "12345" }
+
+# ---------- Orders ----------
+
+### US-10 Place an order below 500, so the fee applies -> 201
+# @name order
+POST {{host}}/api/orders
+Content-Type: application/json
+
+{ "customerId": "{{customerId}}", "restaurantId": "{{restaurantId}}", "items": [ { "dishId": "{{paneerId}}", "quantity": 1 } ] }
+
+### US-10 Place an order of 500 or more, so delivery is free -> 201
+# @name bigOrder
+POST {{host}}/api/orders
+Content-Type: application/json
+
+{ "customerId": "{{customerId}}", "restaurantId": "{{restaurantId}}", "items": [ { "dishId": "{{paneerId}}", "quantity": 3 } ] }
+
+###
+@orderId = {{order.response.body.$.id}}
+@bigOrderId = {{bigOrder.response.body.$.id}}
+
+### US-10 Quantity above 10 -> 400
+POST {{host}}/api/orders
+Content-Type: application/json
+
+{ "customerId": "{{customerId}}", "restaurantId": "{{restaurantId}}", "items": [ { "dishId": "{{paneerId}}", "quantity": 11 } ] }
+
+### US-10 Same dish twice -> 400
+POST {{host}}/api/orders
+Content-Type: application/json
+
+{ "customerId": "{{customerId}}", "restaurantId": "{{restaurantId}}", "items": [ { "dishId": "{{paneerId}}", "quantity": 1 }, { "dishId": "{{paneerId}}", "quantity": 2 } ] }
+
+### US-10 Unknown customer -> 404
+POST {{host}}/api/orders
+Content-Type: application/json
+
+{ "customerId": "{{missing}}", "restaurantId": "{{restaurantId}}", "items": [ { "dishId": "{{paneerId}}", "quantity": 1 } ] }
+
+### US-07 and US-10 Dish is off sale -> 422
+POST {{host}}/api/orders
+Content-Type: application/json
+
+{ "customerId": "{{customerId}}", "restaurantId": "{{restaurantId}}", "items": [ { "dishId": "{{chickenId}}", "quantity": 1 } ] }
+
+### US-04 and US-10 Restaurant is closed (seeded Pasta House) -> 422
+POST {{host}}/api/orders
+Content-Type: application/json
+
+{ "customerId": "{{customerId}}", "restaurantId": "33333333-3333-3333-3333-333333333333", "items": [ { "dishId": "cccccccc-0000-0000-0000-000000000001", "quantity": 1 } ] }
+
+### US-11 View an order -> 200
+GET {{host}}/api/orders/{{orderId}}
+
+### US-11 Unknown order -> 404
+GET {{host}}/api/orders/{{missing}}
+
+### US-12 Order history -> 200
+GET {{host}}/api/customers/{{customerId}}/orders?status=Placed&page=1&pageSize=10
+
+### US-12 Unknown customer -> 404
+GET {{host}}/api/customers/{{missing}}/orders
+
+### US-13 Skip a step -> 409
+PUT {{host}}/api/orders/{{orderId}}/status
+Content-Type: application/json
+
+{ "status": "Delivered" }
+
+### US-13 Start preparing -> 200
+PUT {{host}}/api/orders/{{orderId}}/status
+Content-Type: application/json
+
+{ "status": "Preparing" }
+
+### US-14 Cancel after preparation started -> 409
+POST {{host}}/api/orders/{{orderId}}/cancel
+Content-Type: application/json
+
+{ "reason": "Taking too long" }
+
+### US-13 Out for delivery -> 200
+PUT {{host}}/api/orders/{{orderId}}/status
+Content-Type: application/json
+
+{ "status": "OutForDelivery" }
+
+### US-13 Delivered -> 200
+PUT {{host}}/api/orders/{{orderId}}/status
+Content-Type: application/json
+
+{ "status": "Delivered" }
+
+### US-13 A delivered order cannot change -> 409
+PUT {{host}}/api/orders/{{orderId}}/status
+Content-Type: application/json
+
+{ "status": "Preparing" }
+
+### US-16 Cancel without a reason -> 400
+POST {{host}}/api/orders/{{bigOrderId}}/cancel
+Content-Type: application/json
+
+{ }
+
+### US-14 and US-16 Cancel a placed order -> 200
+POST {{host}}/api/orders/{{bigOrderId}}/cancel
+Content-Type: application/json
+
+{ "reason": "Ordered by mistake" }
+
+### US-14 Unknown order -> 404
+POST {{host}}/api/orders/{{missing}}/cancel
+Content-Type: application/json
+
+{ "reason": "Ordered by mistake" }
+
+### US-16 The reason and time are shown -> 200
+GET {{host}}/api/orders/{{bigOrderId}}
