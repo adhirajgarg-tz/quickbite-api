@@ -16,6 +16,9 @@ dotnet run --project src/QuickBite.Api   # http://localhost:5080
 On startup the API applies its migrations and, if the database is empty, adds sample data:
 three restaurants (one closed), six dishes and two customers.
 
+On the very first start, EF Core logs one `fail:` line for `__EFMigrationsHistory`. This is expected: it looks for
+the history table before creating it.
+
 To start again with an empty database: `docker compose down -v`.
 
 ## Try it
