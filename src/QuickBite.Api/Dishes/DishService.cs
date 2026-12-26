@@ -44,6 +44,7 @@ public class DishService(AppDbContext db)
         if (query.Category is { } category) dishes = dishes.Where(d => d.Category == category);
         if (query.MaxPrice is { } maxPrice) dishes = dishes.Where(d => d.Price <= maxPrice);
         if (query.AvailableOnly) dishes = dishes.Where(d => d.IsAvailable);
+        if (query.VegetarianOnly) dishes = dishes.Where(d => d.IsVegetarian);
 
         var descending = query.SortOrder.Equals("desc", StringComparison.OrdinalIgnoreCase);
         var sorted = query.SortBy.Equals("price", StringComparison.OrdinalIgnoreCase)
@@ -53,7 +54,7 @@ public class DishService(AppDbContext db)
         return await sorted
             .ThenBy(d => d.Id)
             .Select(d => new DishResponse(
-                d.Id, d.RestaurantId, d.Name, d.Description, d.Price, d.Category, d.IsAvailable))
+                d.Id, d.RestaurantId, d.Name, d.Description, d.Price, d.Category, d.IsAvailable, d.IsVegetarian))
             .ToPagedResultAsync(query, ct);
     }
 
@@ -63,6 +64,7 @@ public class DishService(AppDbContext db)
         dish.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
         dish.Price = request.Price!.Value;
         dish.Category = request.Category!.Value;
+        dish.IsVegetarian = request.IsVegetarian ?? dish.IsVegetarian;
     }
 
     private async Task EnsureRestaurantExistsAsync(Guid restaurantId, CancellationToken ct)
@@ -76,5 +78,5 @@ public class DishService(AppDbContext db)
         ?? throw new NotFoundException("Dish", dishId);
 
     private static DishResponse ToResponse(Dish d) =>
-        new(d.Id, d.RestaurantId, d.Name, d.Description, d.Price, d.Category, d.IsAvailable);
+        new(d.Id, d.RestaurantId, d.Name, d.Description, d.Price, d.Category, d.IsAvailable, d.IsVegetarian);
 }

@@ -172,3 +172,36 @@ public class DishTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync($"{url}?sortBy=category")).StatusCode);
     }
 }
+
+[Collection(ApiCollection.Name)]
+public class VegetarianDishTests(ApiFactory factory)
+{
+    private readonly HttpClient _client = factory.CreateClient();
+
+    [Fact] // US-15
+    public async Task Dishes_can_be_marked_and_filtered_as_vegetarian()
+    {
+        var restaurant = await (await _client.Send(HttpMethod.Post, "/api/restaurants",
+                new { name = "Veg Test", city = "Surat" }))
+            .ReadAsync<RestaurantResponse>(HttpStatusCode.Created);
+        var url = $"/api/restaurants/{restaurant.Id}/dishes";
+
+        async Task<DishResponse> Add(object body) =>
+            await (await _client.Send(HttpMethod.Post, url, body)).ReadAsync<DishResponse>(HttpStatusCode.Created);
+
+        var paneer = await Add(new { name = "Paneer", price = 100, category = "Starter", isVegetarian = true });
+        var chicken = await Add(new { name = "Chicken", price = 200, category = "Starter" });
+        Assert.True(paneer.IsVegetarian);
+        Assert.False(chicken.IsVegetarian);
+
+        var filtered = await (await _client.GetAsync($"{url}?vegetarianOnly=true"))
+            .ReadAsync<PagedResult<DishResponse>>(HttpStatusCode.OK);
+        Assert.Equal("Paneer", Assert.Single(filtered.Items).Name);
+
+        // An edit that leaves the flag out keeps it.
+        var edited = await (await _client.Send(HttpMethod.Put, $"{url}/{paneer.Id}",
+                new { name = "Paneer Tikka", price = 120, category = "Starter" }))
+            .ReadAsync<DishResponse>(HttpStatusCode.OK);
+        Assert.True(edited.IsVegetarian);
+    }
+}

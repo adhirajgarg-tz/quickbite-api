@@ -20,6 +20,9 @@ public class DishRequest
 
     [Required, EnumDataType(typeof(DishCategory))]
     public DishCategory? Category { get; init; }
+
+    /// <summary>Optional. Left out, a new dish is not vegetarian and an edited dish keeps its value.</summary>
+    public bool? IsVegetarian { get; init; }
 }
 
 public class SetAvailabilityRequest
@@ -35,6 +38,7 @@ public class MenuQuery : PageQuery
 
     public decimal? MaxPrice { get; init; }
     public bool AvailableOnly { get; init; }
+    public bool VegetarianOnly { get; init; }
 
     [RegularExpression("(?i)^(name|price)$", ErrorMessage = "sortBy must be 'name' or 'price'.")]
     public string SortBy { get; init; } = "name";
@@ -45,4 +49,4 @@ public class MenuQuery : PageQuery
 
 public record DishResponse(
     Guid Id, Guid RestaurantId, string Name, string? Description,
-    decimal Price, DishCategory Category, bool IsAvailable);
+    decimal Price, DishCategory Category, bool IsAvailable, bool IsVegetarian);

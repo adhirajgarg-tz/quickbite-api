@@ -34,12 +34,12 @@ public static class SeedData
             new Restaurant { Id = PastaHouseId, Name = "Pasta House", City = "Jaipur", IsOpen = false, JoinedAt = now.AddDays(-10) });
 
         db.Dishes.AddRange(
-            Dish(PaneerTikkaId, SpiceRouteId, "Paneer Tikka", 220, DishCategory.Starter),
+            Dish(PaneerTikkaId, SpiceRouteId, "Paneer Tikka", 220, DishCategory.Starter, vegetarian: true),
             Dish(ButterChickenId, SpiceRouteId, "Butter Chicken", 340, DishCategory.MainCourse),
-            Dish(GulabJamunId, SpiceRouteId, "Gulab Jamun", 90, DishCategory.Dessert),
-            Dish(MasalaDosaId, DosaCornerId, "Masala Dosa", 120, DishCategory.MainCourse),
-            Dish(FilterCoffeeId, DosaCornerId, "Filter Coffee", 60, DishCategory.Beverage),
-            Dish(ArrabbiataId, PastaHouseId, "Penne Arrabbiata", 280, DishCategory.MainCourse));
+            Dish(GulabJamunId, SpiceRouteId, "Gulab Jamun", 90, DishCategory.Dessert, vegetarian: true),
+            Dish(MasalaDosaId, DosaCornerId, "Masala Dosa", 120, DishCategory.MainCourse, vegetarian: true),
+            Dish(FilterCoffeeId, DosaCornerId, "Filter Coffee", 60, DishCategory.Beverage, vegetarian: true),
+            Dish(ArrabbiataId, PastaHouseId, "Penne Arrabbiata", 280, DishCategory.MainCourse, vegetarian: true));
 
         db.Customers.AddRange(
             new Customer { Id = AshaId, FullName = "Asha Verma", Email = "asha@example.com", Phone = "9876543210", JoinedAt = now.AddDays(-5) },
@@ -48,6 +48,6 @@ public static class SeedData
         await db.SaveChangesAsync(ct);
     }
 
-    private static Dish Dish(Guid id, Guid restaurantId, string name, decimal price, DishCategory category) =>
-        new() { Id = id, RestaurantId = restaurantId, Name = name, Price = price, Category = category };
+    private static Dish Dish(Guid id, Guid restaurantId, string name, decimal price, DishCategory category, bool vegetarian = false) =>
+        new() { Id = id, RestaurantId = restaurantId, Name = name, Price = price, Category = category, IsVegetarian = vegetarian };
 }

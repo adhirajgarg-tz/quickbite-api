@@ -17,4 +17,5 @@ public class Dish
     public decimal Price { get; set; }
     public DishCategory Category { get; set; }
     public bool IsAvailable { get; set; } = true;
+    public bool IsVegetarian { get; set; }
 }
