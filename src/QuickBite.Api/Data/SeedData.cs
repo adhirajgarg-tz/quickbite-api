@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using QuickBite.Api.Customers;
 using QuickBite.Api.Dishes;
+using QuickBite.Api.Orders;
 using QuickBite.Api.Restaurants;
 
 namespace QuickBite.Api.Data;
@@ -18,6 +20,9 @@ public static class SeedData
     public static readonly Guid FilterCoffeeId = Guid.Parse("bbbbbbbb-0000-0000-0000-000000000002");
     public static readonly Guid ArrabbiataId = Guid.Parse("cccccccc-0000-0000-0000-000000000001");
 
+    public static readonly Guid AshaId = Guid.Parse("dddddddd-0000-0000-0000-000000000001");
+    public static readonly Guid RaviId = Guid.Parse("dddddddd-0000-0000-0000-000000000002");
+
     public static async Task SeedAsync(AppDbContext db, TimeProvider clock, CancellationToken ct = default)
     {
         if (await db.Restaurants.AnyAsync(ct)) return;
@@ -35,6 +40,10 @@ public static class SeedData
             Dish(MasalaDosaId, DosaCornerId, "Masala Dosa", 120, DishCategory.MainCourse),
             Dish(FilterCoffeeId, DosaCornerId, "Filter Coffee", 60, DishCategory.Beverage),
             Dish(ArrabbiataId, PastaHouseId, "Penne Arrabbiata", 280, DishCategory.MainCourse));
+
+        db.Customers.AddRange(
+            new Customer { Id = AshaId, FullName = "Asha Verma", Email = "asha@example.com", Phone = "9876543210", JoinedAt = now.AddDays(-5) },
+            new Customer { Id = RaviId, FullName = "Ravi Kumar", Email = "ravi@example.com", Phone = "9123456780", JoinedAt = now.AddDays(-3) });
 
         await db.SaveChangesAsync(ct);
     }

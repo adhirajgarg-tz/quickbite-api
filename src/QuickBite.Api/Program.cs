@@ -2,7 +2,9 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using QuickBite.Api.Common;
 using QuickBite.Api.Data;
+using QuickBite.Api.Customers;
 using QuickBite.Api.Dishes;
+using QuickBite.Api.Orders;
 using QuickBite.Api.Restaurants;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,6 +23,12 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<RestaurantService>();
 builder.Services.AddScoped<DishService>();
+builder.Services.AddScoped<CustomerService>();
+builder.Services.AddScoped<OrderService>();
+builder.Services.AddOptions<DeliveryFeeOptions>()
+    .BindConfiguration("DeliveryFee")
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
 
 var app = builder.Build();
 
