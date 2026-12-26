@@ -9,9 +9,11 @@ namespace QuickBite.Application.Dishes;
 public class DishRequest
 {
     [Required, MaxLength(100)]
+    [NoNullCharacter]
     public string? Name { get; init; }
 
     [MaxLength(500)]
+    [NoNullCharacter]
     public string? Description { get; init; }
 
     [Required]

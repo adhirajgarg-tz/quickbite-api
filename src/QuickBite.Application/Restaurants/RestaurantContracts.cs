@@ -6,9 +6,11 @@ namespace QuickBite.Application.Restaurants;
 public class CreateRestaurantRequest
 {
     [Required, MaxLength(100)]
+    [NoNullCharacter]
     public string? Name { get; init; }
 
     [Required]
+    [NoNullCharacter]
     public string? City { get; init; }
 }
 
@@ -20,6 +22,7 @@ public class SetOpenStatusRequest
 
 public class RestaurantListQuery : PageQuery
 {
+    [NoNullCharacter]
     public string? City { get; init; }
     public bool OpenOnly { get; init; }
 

@@ -6,10 +6,12 @@ namespace QuickBite.Application.Customers;
 public class RegisterCustomerRequest
 {
     [Required, MaxLength(150)]
+    [NoNullCharacter]
     public string? FullName { get; init; }
 
     [Required, MaxLength(254)]
     [RegularExpression(@"^\s*[^@\s]+@[^@\s.]+(\.[^@\s.]+)+\s*$", ErrorMessage = "Email must be a valid address.")]
+    [NoNullCharacter]
     public string? Email { get; init; }
 
     [Required]

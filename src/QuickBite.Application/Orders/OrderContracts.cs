@@ -37,6 +37,7 @@ public class OrderLineRequest
 public class CancelOrderRequest
 {
     [Required, MaxLength(250)]
+    [NoNullCharacter]
     public string? Reason { get; init; }
 }
 
