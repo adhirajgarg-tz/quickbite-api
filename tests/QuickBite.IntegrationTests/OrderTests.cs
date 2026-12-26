@@ -217,16 +217,17 @@ public class OrderApiTests(ApiFactory factory)
         var placed = await PlaceAsync(await ArrangeAsync());
         using var first = factory.Services.CreateScope();
         using var second = factory.Services.CreateScope();
-        var customerDb = first.ServiceProvider.GetRequiredService<AppDbContext>();
-        var managerDb = second.ServiceProvider.GetRequiredService<AppDbContext>();
-        var forCustomer = await customerDb.Orders.SingleAsync(o => o.Id == placed.Id);
-        var forManager = await managerDb.Orders.SingleAsync(o => o.Id == placed.Id);
+        var forCustomer = await first.ServiceProvider.GetRequiredService<IOrderRepository>()
+            .GetByIdAsync(placed.Id, default);
+        var forManager = await second.ServiceProvider.GetRequiredService<IOrderRepository>()
+            .GetByIdAsync(placed.Id, default);
 
-        forCustomer.Cancel("Too slow", DateTimeOffset.UtcNow);
-        await customerDb.SaveChangesAsync();
-        forManager.Advance(OrderStatus.Preparing, DateTimeOffset.UtcNow);
+        forCustomer!.Cancel("Too slow", DateTimeOffset.UtcNow);
+        await first.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(default);
+        forManager!.AdvanceTo(OrderStatus.Preparing, DateTimeOffset.UtcNow);
 
-        await Assert.ThrowsAsync<ConflictException>(() => managerDb.SaveChangesAsync());
+        await Assert.ThrowsAsync<ConflictException>(
+            () => second.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(default));
     }
 
     [Fact] // US-11, US-13, US-14

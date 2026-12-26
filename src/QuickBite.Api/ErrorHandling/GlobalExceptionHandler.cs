@@ -2,7 +2,7 @@ using QuickBite.Domain.Common;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
-namespace QuickBite.Api;
+namespace QuickBite.Api.ErrorHandling;
 
 /// <summary>The one place where exceptions become HTTP responses, so controllers need no try/catch.</summary>
 public class GlobalExceptionHandler(
@@ -19,7 +19,7 @@ public class GlobalExceptionHandler(
             _ => StatusCodes.Status500InternalServerError
         };
 
-        var expected = status != StatusCodes.Status500InternalServerError;
+        var expected = exception is DomainException;
         if (!expected)
         {
             logger.LogError(exception, "Unexpected error on {Method} {Path}",

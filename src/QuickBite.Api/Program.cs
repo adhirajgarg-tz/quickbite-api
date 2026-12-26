@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
-using QuickBite.Api;
+using QuickBite.Api.ErrorHandling;
+using QuickBite.Api.Filters;
 using QuickBite.Application;
 using QuickBite.Infrastructure;
 using Scalar.AspNetCore;
@@ -7,7 +8,7 @@ using Scalar.AspNetCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services
-    .AddControllers()
+    .AddControllers(options => options.Filters.Add<ValidationFilter>())
     .AddJsonOptions(options =>
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
 

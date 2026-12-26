@@ -1,28 +1,33 @@
-using QuickBite.Application.Restaurants;
-using QuickBite.Application.Common;
 using Microsoft.AspNetCore.Mvc;
+using QuickBite.Application.Common;
+using QuickBite.Application.Restaurants;
 
 namespace QuickBite.Api.Controllers;
 
 [ApiController]
 [Route("api/restaurants")]
-public class RestaurantsController(RestaurantService restaurants) : ControllerBase
+public class RestaurantsController : ControllerBase
 {
     [HttpPost]
-    public async Task<ActionResult<RestaurantResponse>> Create(CreateRestaurantRequest request, CancellationToken ct)
+    public async Task<ActionResult<RestaurantResponse>> Create(
+        CreateRestaurantRequest request, [FromServices] CreateRestaurantHandler handler, CancellationToken ct)
     {
-        var created = await restaurants.CreateAsync(request, ct);
+        var created = await handler.HandleAsync(request, ct);
         return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
     }
 
     [HttpGet]
-    public Task<PagedResult<RestaurantResponse>> List([FromQuery] RestaurantListQuery query, CancellationToken ct) =>
-        restaurants.ListAsync(query, ct);
+    public Task<PagedResult<RestaurantResponse>> List(
+        [FromQuery] ListRestaurantsQuery query, [FromServices] ListRestaurantsHandler handler, CancellationToken ct) =>
+        handler.HandleAsync(query, ct);
 
     [HttpGet("{id:guid}")]
-    public Task<RestaurantDetailsResponse> Get(Guid id, CancellationToken ct) => restaurants.GetAsync(id, ct);
+    public Task<RestaurantDetailsResponse> Get(
+        Guid id, [FromServices] GetRestaurantHandler handler, CancellationToken ct) =>
+        handler.HandleAsync(id, ct);
 
     [HttpPut("{id:guid}/status")]
-    public Task<RestaurantResponse> SetStatus(Guid id, SetOpenStatusRequest request, CancellationToken ct) =>
-        restaurants.SetOpenStatusAsync(id, request.IsOpen!.Value, ct);
+    public Task<RestaurantResponse> SetStatus(
+        Guid id, SetOpenStatusRequest request, [FromServices] SetOpenStatusHandler handler, CancellationToken ct) =>
+        handler.HandleAsync(id, request, ct);
 }

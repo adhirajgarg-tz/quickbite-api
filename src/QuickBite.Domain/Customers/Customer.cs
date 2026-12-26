@@ -1,14 +1,25 @@
+using QuickBite.Domain.Common;
 
 namespace QuickBite.Domain.Customers;
 
-public class Customer
+public class Customer : Entity
 {
-    public Guid Id { get; init; } = Guid.CreateVersion7();
-    public required string FullName { get; init; }
+    public const int FullNameMaxLength = 150;
 
-    /// <summary>Stored in lower case, so the unique index ignores letter case.</summary>
-    public required string Email { get; init; }
+    private Customer() { }
 
-    public required string Phone { get; init; }
-    public DateTimeOffset JoinedAt { get; init; }
+    public string FullName { get; private set; } = null!;
+    public Email Email { get; private set; } = null!;
+    public PhoneNumber Phone { get; private set; } = null!;
+    public DateTimeOffset JoinedAt { get; private set; }
+
+    public static Customer Register(
+        string fullName, Email email, PhoneNumber phone, DateTimeOffset now, Guid? id = null) => new()
+    {
+        Id = id ?? NewId(),
+        FullName = Guard.Text(fullName, nameof(fullName), FullNameMaxLength),
+        Email = email,
+        Phone = phone,
+        JoinedAt = now
+    };
 }

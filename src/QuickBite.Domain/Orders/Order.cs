@@ -1,29 +1,24 @@
-using QuickBite.Domain.Restaurants;
-using QuickBite.Domain.Dishes;
 using QuickBite.Domain.Common;
+using QuickBite.Domain.Dishes;
+using QuickBite.Domain.Restaurants;
 
 namespace QuickBite.Domain.Orders;
 
-public enum OrderStatus
-{
-    Placed,
-    Preparing,
-    OutForDelivery,
-    Delivered,
-    Cancelled
-}
-
 /// <summary>
-/// A financial record. Prices are copied in when the order is placed and cannot be changed afterwards;
-/// only the status moves, and only through the methods here.
+/// Aggregate root and financial record. Prices are fixed when the order is placed; afterwards only the
+/// status moves, and only through the methods here.
 /// </summary>
-public class Order
+public class Order : Entity
 {
+    public const int MaxDishes = 20;
+    public const int MinQuantity = 1;
+    public const int MaxQuantity = 10;
+    public const int CancellationReasonMaxLength = 250;
+
     private readonly List<OrderItem> _items = [];
 
     private Order() { }
 
-    public Guid Id { get; private set; }
     public Guid CustomerId { get; private set; }
     public Guid RestaurantId { get; private set; }
     public OrderStatus Status { get; private set; }
@@ -34,29 +29,29 @@ public class Order
     public DateTimeOffset StatusChangedAt { get; private set; }
     public string? CancellationReason { get; private set; }
     public DateTimeOffset? CancelledAt { get; private set; }
-    public IReadOnlyList<OrderItem> Items => _items;
+    public IReadOnlyList<OrderItem> Items => _items.AsReadOnly();
 
-    /// <summary>Applies the business rules and prices the order.</summary>
-    /// <param name="lines">Dish id and quantity, already checked for count and duplicates.</param>
     /// <param name="dishes">The requested dishes that exist, from any restaurant.</param>
     public static Order Place(
         Guid customerId,
         Restaurant restaurant,
-        IReadOnlyList<(Guid DishId, int Quantity)> lines,
+        IReadOnlyCollection<RequestedItem> requested,
         IReadOnlyCollection<Dish> dishes,
-        DeliveryFeeOptions fee,
+        DeliveryFeePolicy deliveryFee,
         DateTimeOffset now)
     {
+        EnsureValidContents(requested);
+
         if (!restaurant.IsOpen)
             throw new BusinessRuleException($"'{restaurant.Name}' is closed and is not taking orders.");
 
         var byId = dishes.ToDictionary(d => d.Id);
         var problems = new List<string>();
 
-        foreach (var (dishId, _) in lines)
+        foreach (var item in requested)
         {
-            if (!byId.TryGetValue(dishId, out var dish))
-                problems.Add($"dish '{dishId}' is not on this restaurant's menu");
+            if (!byId.TryGetValue(item.DishId, out var dish))
+                problems.Add($"dish '{item.DishId}' is not on this restaurant's menu");
             else if (dish.RestaurantId != restaurant.Id)
                 problems.Add($"'{dish.Name}' belongs to another restaurant");
             else if (!dish.IsAvailable)
@@ -68,7 +63,7 @@ public class Order
 
         var order = new Order
         {
-            Id = Guid.CreateVersion7(),
+            Id = NewId(),
             CustomerId = customerId,
             RestaurantId = restaurant.Id,
             Status = OrderStatus.Placed,
@@ -76,15 +71,15 @@ public class Order
             StatusChangedAt = now
         };
 
-        order._items.AddRange(lines.Select(line => new OrderItem(byId[line.DishId], line.Quantity)));
+        order._items.AddRange(requested.Select(item => new OrderItem(byId[item.DishId], item.Quantity)));
         order.Subtotal = order._items.Sum(i => i.LineTotal);
-        order.DeliveryFee = order.Subtotal < fee.FreeDeliveryThreshold ? fee.Amount : 0m;
+        order.DeliveryFee = deliveryFee.FeeFor(order.Subtotal);
         order.Total = order.Subtotal + order.DeliveryFee;
         return order;
     }
 
     /// <summary>Moves one step forward: Placed, Preparing, OutForDelivery, Delivered.</summary>
-    public void Advance(OrderStatus target, DateTimeOffset now)
+    public void AdvanceTo(OrderStatus target, DateTimeOffset now)
     {
         OrderStatus? next = Status switch
         {
@@ -103,34 +98,23 @@ public class Order
 
     public void Cancel(string reason, DateTimeOffset now)
     {
+        var validReason = Guard.Text(reason, nameof(reason), CancellationReasonMaxLength);
+
         if (Status != OrderStatus.Placed)
             throw new ConflictException($"Only a Placed order can be cancelled; this order is {Status}.");
 
         Status = OrderStatus.Cancelled;
-        CancellationReason = reason;
-        CancelledAt = now;
         StatusChangedAt = now;
+        CancelledAt = now;
+        CancellationReason = validReason;
     }
-}
 
-/// <summary>One dish on an order, with its name and price as they were at the time of ordering.</summary>
-public class OrderItem
-{
-    private OrderItem() { }
-
-    internal OrderItem(Dish dish, int quantity)
+    private static void EnsureValidContents(IReadOnlyCollection<RequestedItem> requested)
     {
-        DishId = dish.Id;
-        DishName = dish.Name;
-        UnitPrice = dish.Price;
-        Quantity = quantity;
-        LineTotal = dish.Price * quantity;
-    }
+        var valid = requested.Count is >= 1 and <= MaxDishes
+                    && requested.All(i => i.Quantity is >= MinQuantity and <= MaxQuantity)
+                    && requested.Select(i => i.DishId).Distinct().Count() == requested.Count;
 
-    public int Id { get; private set; }
-    public Guid DishId { get; private set; }
-    public string DishName { get; private set; } = "";
-    public decimal UnitPrice { get; private set; }
-    public int Quantity { get; private set; }
-    public decimal LineTotal { get; private set; }
+        if (!valid) throw new ArgumentException("The order contents are invalid.", nameof(requested));
+    }
 }

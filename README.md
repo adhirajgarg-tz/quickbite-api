@@ -59,33 +59,39 @@ dotnet test
 
 ## Design
 
-The solution is split into four layers. Dependencies point inwards only:
+The solution follows **Clean Architecture** with **Domain-Driven Design**. Dependencies point inwards only:
 
-```
-QuickBite.Api             controllers, global exception handler, startup
-    |
-QuickBite.Infrastructure  DbContext, migrations, sample data (PostgreSQL)
-    |
-QuickBite.Application     use cases (services), request and response types, paging
-    |
-QuickBite.Domain          entities, business rules, domain exceptions
-```
+| Project | Holds | Depends on |
+|---|---|---|
+| `QuickBite.Domain` | Aggregates, value objects, business rules, domain exceptions | nothing |
+| `QuickBite.Application` | One handler per use case, validators, request and response types, interfaces | Domain |
+| `QuickBite.Infrastructure` | EF Core, PostgreSQL, repositories, read queries, migrations, sample data | Application |
+| `QuickBite.Api` | Controllers, validation filter, global exception handler, startup | Application, Infrastructure (to register it) |
 
-`Api` references `Application` directly as well. `Infrastructure` is referenced by `Api` only to register it
-at startup.
+Inside each project the code is grouped by feature. A unit test fails if `Domain` or `Application` gains a
+dependency it should not have.
 
-Inside each layer the code is grouped by feature (`Restaurants/`, `Dishes/`, `Customers/`, `Orders/`).
+**Why this split:** the business rules can be tested without a database or web server, and the database or
+web layer can change without touching them.
 
-**Why this split:**
+### Domain model
 
-- **Domain** references no other project or package, so the rules (closed restaurant, unavailable dish,
-  pricing, status changes) are unit tested without a database or web server.
-- **Application** holds one service per feature. It reaches the database through the `IAppDbContext`
-  interface. It does use Entity Framework Core's `DbSet` and LINQ: a deliberate shortcut that avoids a
-  repository class for every entity.
-- **Infrastructure** is the only layer that knows about PostgreSQL. It also turns database errors (a
-  duplicate value, a simultaneous change) into a domain `ConflictException`.
-- **Api** only handles HTTP.
+| Aggregate | Behaviour | Rules it protects |
+|---|---|---|
+| `Restaurant` | `Onboard`, `Open`, `Close` | starts closed; name length |
+| `Dish` | `Create`, `Update`, `PutOnSale`, `TakeOffSale` | price range and precision; refers to its restaurant by id |
+| `Customer` | `Register` | `Email` and `PhoneNumber` value objects |
+| `Order` (with `OrderItem`) | `Place`, `AdvanceTo`, `Cancel` | contents, pricing, price snapshot, status lifecycle |
+
+State changes only through these methods: there are no public setters. Each limit is a constant on the
+class that owns it, and the validators and database setup read that constant.
+
+### Writes and reads
+
+- **Writes** load an aggregate through a repository, call one of its methods and save through `IUnitOfWork`.
+- **Reads** skip the aggregates: query classes project straight to response types.
+
+Handlers are plain classes injected into controller actions, without a mediator library.
 
 ### Decisions worth knowing
 
@@ -113,4 +119,4 @@ Inside each layer the code is grouped by feature (`Restaurants/`, `Dishes/`, `Cu
 
 **400 or 422:** 400 can be decided from the request alone, so it is checked before the database is read.
 422 can only be decided after loading the restaurant and dishes. 404, 409 and 422 are produced by one
-`IExceptionHandler`; 400 comes from ASP.NET Core model validation. Controllers contain no `try`/`catch`.
+`IExceptionHandler`; 400 comes from FluentValidation (run by a filter) and ASP.NET Core model binding. Controllers contain no `try`/`catch`.
