@@ -120,3 +120,9 @@ Handlers are plain classes injected into controller actions, without a mediator 
 **400 or 422:** 400 can be decided from the request alone, so it is checked before the database is read.
 422 can only be decided after loading the restaurant and dishes. 404, 409 and 422 are produced by one
 `IExceptionHandler`; 400 comes from FluentValidation (run by a filter) and ASP.NET Core model binding. Controllers contain no `try`/`catch`.
+
+## Development history
+
+I first built every story with tests in a single API project, to get the behaviour right. I then refactored to
+Clean Architecture and Domain-Driven Design, as covered in the training sessions. The API and database schema
+stayed the same, and the tests were used to confirm the behaviour.
