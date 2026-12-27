@@ -164,6 +164,19 @@ public class OrderApiTests(ApiFactory factory)
         Assert.Contains("closed", await closed.Content.ReadAsStringAsync());
     }
 
+    [Fact] // US-04 AC3
+    public async Task Closing_the_restaurant_does_not_affect_orders_already_placed()
+    {
+        var s = await ArrangeAsync();
+        var order = await PlaceAsync(s);
+
+        await _client.Send(HttpMethod.Put, $"/api/restaurants/{s.Restaurant.Id}/status", new { isOpen = false });
+
+        var unchanged = await GetAsync(order.Id);
+        Assert.Equal((OrderStatus.Placed, order.Total), (unchanged.Status, unchanged.Total));
+        Assert.Equal(HttpStatusCode.OK, (await SetStatus(order.Id, "Preparing")).StatusCode);
+    }
+
     [Fact] // US-13, US-14
     public async Task Lifecycle_is_enforced()
     {
