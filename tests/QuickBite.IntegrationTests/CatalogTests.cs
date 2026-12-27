@@ -137,6 +137,20 @@ public class DishTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    [Fact] // US-06
+    public async Task Editing_a_dish_that_does_not_exist_is_not_found()
+    {
+        var url = await NewMenuUrlAsync();
+        var elsewhere = await AddAsync(await NewMenuUrlAsync(), "Elsewhere", 100);
+        var body = new { name = "Changed", price = 50, category = "Starter" };
+
+        var unknown = await _client.Send(HttpMethod.Put, $"{url}/{Guid.NewGuid()}", body);
+        var otherRestaurants = await _client.Send(HttpMethod.Put, $"{url}/{elsewhere.Id}", body);
+
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, otherRestaurants.StatusCode);
+    }
+
     [Fact] // US-05, US-08
     public async Task Unknown_restaurant_is_not_found()
     {
