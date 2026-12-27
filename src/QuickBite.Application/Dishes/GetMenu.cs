@@ -8,7 +8,7 @@ namespace QuickBite.Application.Dishes;
 
 public class GetMenuQuery : PageQuery
 {
-    public DishCategory? Category { get; init; }
+    public string? Category { get; init; }
     public decimal? MaxPrice { get; init; }
     public bool AvailableOnly { get; init; }
     public bool VegetarianOnly { get; init; }
@@ -21,7 +21,7 @@ public class GetMenuValidator : AbstractValidator<GetMenuQuery>
     public GetMenuValidator()
     {
         this.AddPagingRules();
-        RuleFor(q => q.Category).IsInEnum();
+        RuleFor(q => q.Category).OneOf(Enum.GetNames<DishCategory>());
         RuleFor(q => q.SortBy).OneOf("name", "price");
         RuleFor(q => q.SortOrder).OneOf("asc", "desc");
     }

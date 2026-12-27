@@ -6,11 +6,12 @@ using QuickBite.Domain.Orders;
 
 namespace QuickBite.Application.Orders;
 
-public record SetOrderStatusRequest(OrderStatus? Status);
+public record SetOrderStatusRequest(string? Status);
 
 public class SetOrderStatusValidator : AbstractValidator<SetOrderStatusRequest>
 {
-    public SetOrderStatusValidator() => RuleFor(r => r.Status).NotNull().IsInEnum();
+    public SetOrderStatusValidator() =>
+        RuleFor(r => r.Status).NotEmpty().OneOf(Enum.GetNames<OrderStatus>());
 }
 
 public class AdvanceOrderHandler(
@@ -25,7 +26,7 @@ public class AdvanceOrderHandler(
         var order = await orders.GetByIdAsync(id, ct) ?? throw new NotFoundException("Order", id);
         var previous = order.Status;
 
-        order.AdvanceTo(request.Status!.Value, clock.GetUtcNow());
+        order.AdvanceTo(Enum.Parse<OrderStatus>(request.Status!, ignoreCase: true), clock.GetUtcNow());
         await unitOfWork.SaveChangesAsync(ct);
         OrderLog.StatusChanged(logger, id, previous, order.Status);
 

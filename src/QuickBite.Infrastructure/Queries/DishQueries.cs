@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using QuickBite.Domain.Dishes;
 using QuickBite.Application.Common;
 using QuickBite.Application.Dishes;
 using QuickBite.Infrastructure.Data;
@@ -11,7 +12,12 @@ internal class DishQueries(AppDbContext db) : IDishQueries
     {
         var dishes = db.Dishes.AsNoTracking().Where(d => d.RestaurantId == restaurantId);
 
-        if (query.Category is { } category) dishes = dishes.Where(d => d.Category == category);
+        if (!string.IsNullOrEmpty(query.Category))
+        {
+            var category = Enum.Parse<DishCategory>(query.Category, ignoreCase: true);
+            dishes = dishes.Where(d => d.Category == category);
+        }
+
         if (query.MaxPrice is { } maxPrice) dishes = dishes.Where(d => d.Price <= maxPrice);
         if (query.AvailableOnly) dishes = dishes.Where(d => d.IsAvailable);
         if (query.VegetarianOnly) dishes = dishes.Where(d => d.IsVegetarian);

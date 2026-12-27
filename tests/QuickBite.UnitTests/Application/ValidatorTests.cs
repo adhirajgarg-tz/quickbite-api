@@ -15,7 +15,7 @@ public class ValidatorTests
     public void Dish_limits(int nameLength, int descriptionLength, double price, bool valid)
     {
         var request = new DishRequest(new string('a', nameLength), new string('b', descriptionLength),
-            (decimal)price, DishCategory.Starter);
+            (decimal)price, nameof(DishCategory.Starter));
 
         Assert.Equal(valid, new DishRequestValidator().Validate(request).IsValid);
     }

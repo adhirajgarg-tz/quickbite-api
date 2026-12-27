@@ -1,3 +1,4 @@
+using QuickBite.Domain.Dishes;
 using QuickBite.Application.Common;
 using QuickBite.Domain.Common;
 
@@ -11,7 +12,7 @@ public class EditDishHandler(IDishRepository dishes, IUnitOfWork unitOfWork)
         var dish = await dishes.GetAsync(restaurantId, dishId, ct) ?? throw new NotFoundException("Dish", dishId);
 
         // Leaving isVegetarian out keeps the current value.
-        dish.Update(request.Name!, request.Description, request.Price!.Value, request.Category!.Value,
+        dish.Update(request.Name!, request.Description, request.Price!.Value, Enum.Parse<DishCategory>(request.Category!, ignoreCase: true),
             request.IsVegetarian ?? dish.IsVegetarian);
 
         await unitOfWork.SaveChangesAsync(ct);

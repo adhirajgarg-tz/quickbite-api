@@ -8,7 +8,7 @@ namespace QuickBite.Application.Orders;
 
 public class OrderHistoryQuery : PageQuery
 {
-    public OrderStatus? Status { get; init; }
+    public string? Status { get; init; }
 }
 
 public class OrderHistoryValidator : AbstractValidator<OrderHistoryQuery>
@@ -16,7 +16,7 @@ public class OrderHistoryValidator : AbstractValidator<OrderHistoryQuery>
     public OrderHistoryValidator()
     {
         this.AddPagingRules();
-        RuleFor(q => q.Status).IsInEnum();
+        RuleFor(q => q.Status).OneOf(Enum.GetNames<OrderStatus>());
     }
 }
 

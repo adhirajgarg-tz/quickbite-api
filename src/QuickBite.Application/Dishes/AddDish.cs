@@ -13,7 +13,7 @@ public class AddDishHandler(IRestaurantRepository restaurants, IDishRepository d
             throw new NotFoundException("Restaurant", restaurantId);
 
         var dish = Dish.Create(restaurantId, request.Name!, request.Description, request.Price!.Value,
-            request.Category!.Value, request.IsVegetarian ?? false);
+            Enum.Parse<DishCategory>(request.Category!, ignoreCase: true), request.IsVegetarian ?? false);
 
         dishes.Add(dish);
         await unitOfWork.SaveChangesAsync(ct);

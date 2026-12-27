@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: quickbite
       POSTGRES_PASSWORD: quickbite   # local development only
     ports:
-      - "5433:5432"                  # 5433 avoids clashing with a locally installed PostgreSQL
+      - "127.0.0.1:5433:5432"        # this machine only; 5433 avoids clashing with a local PostgreSQL
     volumes:
       - quickbite-data:/var/lib/postgresql/data
     healthcheck:

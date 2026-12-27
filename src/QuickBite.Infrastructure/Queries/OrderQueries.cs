@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using QuickBite.Domain.Orders;
 using QuickBite.Application.Common;
 using QuickBite.Application.Orders;
 using QuickBite.Infrastructure.Data;
@@ -35,7 +36,12 @@ internal class OrderQueries(AppDbContext db) : IOrderQueries
         Guid customerId, OrderHistoryQuery query, CancellationToken ct)
     {
         var orders = db.Orders.AsNoTracking().Where(o => o.CustomerId == customerId);
-        if (query.Status is { } status) orders = orders.Where(o => o.Status == status);
+        if (!string.IsNullOrEmpty(query.Status))
+        {
+            var status = Enum.Parse<OrderStatus>(query.Status, ignoreCase: true);
+            orders = orders.Where(o => o.Status == status);
+        }
+
 
         return orders
             .OrderByDescending(o => o.PlacedAt)

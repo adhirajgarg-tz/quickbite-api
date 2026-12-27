@@ -212,8 +212,6 @@ namespace QuickBite.Infrastructure.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("City");
-
                     b.ToTable("Restaurants");
                 });
 

@@ -24,7 +24,7 @@ public class PlaceOrderValidator : AbstractValidator<PlaceOrderRequest>
             .NotEmpty()
             .Must(items => items is null || items.Count <= Order.MaxDishes)
             .WithMessage($"An order can have at most {Order.MaxDishes} different dishes.")
-            .Must(items => items is null || items.Where(i => i is not null).GroupBy(i => i.DishId).All(g => g.Count() == 1))
+            .Must(items => items is null || items.Where(i => i?.DishId is not null).GroupBy(i => i.DishId).All(g => g.Count() == 1))
             .WithMessage("The same dish cannot appear twice; increase its quantity instead.");
 
         RuleForEach(r => r.Items)

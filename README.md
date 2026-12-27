@@ -68,8 +68,8 @@ The solution follows **Clean Architecture** with **Domain-Driven Design**. Depen
 | `QuickBite.Infrastructure` | EF Core, PostgreSQL, repositories, read queries, migrations, sample data | Application |
 | `QuickBite.Api` | Controllers, validation filter, global exception handler, startup | Application, Infrastructure (to register it) |
 
-Inside each project the code is grouped by feature. A unit test fails if `Domain` or `Application` gains a
-dependency it should not have.
+Inside each project the code is grouped by feature. A unit test fails if code in `Domain` or `Application` starts
+using a database or web library.
 
 **Why this split:** the business rules can be tested without a database or web server, and the database or
 web layer can change without touching them.

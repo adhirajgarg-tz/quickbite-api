@@ -16,10 +16,11 @@ public class GlobalExceptionHandler(
             NotFoundException => StatusCodes.Status404NotFound,
             ConflictException => StatusCodes.Status409Conflict,
             BusinessRuleException => StatusCodes.Status422UnprocessableEntity,
+            BadHttpRequestException badRequest => badRequest.StatusCode, // e.g. 413 body too large
             _ => StatusCodes.Status500InternalServerError
         };
 
-        var expected = exception is DomainException;
+        var expected = exception is DomainException or BadHttpRequestException;
         if (!expected)
         {
             logger.LogError(exception, "Unexpected error on {Method} {Path}",
